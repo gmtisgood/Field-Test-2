@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>FieldLog — Archaeological Recorder</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117;
+  --bg2: #181c24;
+  --bg3: #1e2330;
+  --border: #2a3040;
+  --border2: #3a4558;
+  --accent: #4a9eff;
+  --accent2: #2d7dd2;
+  --gold: #e8a838;
+  --green: #3dba7a;
+  --red: #e05555;
+  --text: #d4dae8;
+  --text2: #8899b0;
+  --text3: #556070;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+  --radius: 6px;
+  --radius2: 10px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; }
+
+/* ── Layout ── */
+#app { display: flex; flex-direction: column; height: 100vh; }
+#topbar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--bg2); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+#topbar .logo { font-family: var(--mono); font-weight: 600; font-size: 15px; color: var(--accent); letter-spacing: 0.05em; }
+#topbar .project-label { font-size: 12px; color: var(--text2); }
+#topbar .project-name { font-weight: 500; color: var(--text); font-size: 13px; }
+#topbar .spacer { flex: 1; }
+#topbar .sync-btn { font-family: var(--mono); font-size: 11px; background: var(--bg3); border: 1px solid var(--border2); color: var(--gold); padding: 6px 12px; border-radius: var(--radius); cursor: pointer; }
+#topbar .sync-btn:active { opacity: 0.7; }
+
+#nav { display: flex; background: var(--bg2); border-bottom: 1px solid var(--border); flex-shrink: 0; overflow-x: auto; }
+.nav-tab { flex: 1; min-width: 80px; padding: 10px 4px 9px; text-align: center; font-size: 11px; font-family: var(--mono); color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: color 0.15s; user-select: none; }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+#main { flex: 1; overflow-y: auto; padding: 16px; }
+
+/* ── Cards & Sections ── */
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); padding: 14px; margin-bottom: 12px; }
+.card-title { font-family: var(--mono); font-size: 11px; color: var(--text2); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+.section-label { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-bottom: 4px; }
+
+/* ── Form Elements ── */
+input, select, textarea {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius);
+  color: var(--text); font-family: var(--sans); font-size: 14px; padding: 9px 11px;
+  -webkit-appearance: none; appearance: none; outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238899b0'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+textarea { resize: vertical; min-height: 60px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.field { margin-bottom: 10px; }
+.field:last-child { margin-bottom: 0; }
+.checkbox-row { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 8px 0; }
+.checkbox-row input[type=checkbox] { width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0; accent-color: var(--accent); }
+.toggle-label { font-size: 13px; color: var(--text); }
+
+/* ── Buttons ── */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border-radius: var(--radius); font-family: var(--mono); font-size: 12px; font-weight: 500; cursor: pointer; border: none; transition: opacity 0.15s; user-select: none; }
+.btn:active { opacity: 0.7; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-secondary { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); }
+.btn-green { background: var(--green); color: #fff; }
+.btn-gold { background: var(--gold); color: #0f1117; }
+.btn-danger { background: transparent; border: 1px solid var(--red); color: var(--red); }
+.btn-full { width: 100%; }
+.btn-sm { padding: 6px 10px; font-size: 11px; }
+
+/* ── Badges / Tags ── */
+.badge { display: inline-block; font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 3px; font-weight: 600; letter-spacing: 0.04em; }
+.badge-blue { background: rgba(74,158,255,0.15); color: var(--accent); border: 1px solid rgba(74,158,255,0.3); }
+.badge-gold { background: rgba(232,168,56,0.15); color: var(--gold); border: 1px solid rgba(232,168,56,0.3); }
+.badge-green { background: rgba(61,186,122,0.15); color: var(--green); border: 1px solid rgba(61,186,122,0.3); }
+.badge-red { background: rgba(224,85,85,0.15); color: var(--red); border: 1px solid rgba(224,85,85,0.3); }
+
+/* ── Lists ── */
+.item-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.item-row:last-child { border-bottom: none; }
+.item-row:active { opacity: 0.7; }
+.item-main { flex: 1; min-width: 0; }
+.item-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-sub { font-size: 11px; color: var(--text2); margin-top: 2px; font-family: var(--mono); }
+.item-arrow { color: var(--text3); font-size: 16px; flex-shrink: 0; }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text3); font-size: 13px; }
+.empty-state .ico { font-size: 32px; margin-bottom: 8px; }
+
+/* ── FS / Artifact rows ── */
+.fs-row { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
+.fs-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.fs-number { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--accent); min-width: 56px; }
+.fs-delete { margin-left: auto; font-size: 18px; color: var(--text3); cursor: pointer; padding: 0 4px; }
+
+/* ── Sketch Canvas ── */
+#sketch-wrap { position: relative; border: 1px solid var(--border2); border-radius: var(--radius); overflow: hidden; background: #1a1f2b; touch-action: none; }
+#sketch-canvas { display: block; width: 100%; cursor: crosshair; }
+.sketch-toolbar { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.tool-btn { padding: 6px 10px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); font-size: 11px; font-family: var(--mono); color: var(--text2); cursor: pointer; }
+.tool-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(74,158,255,0.1); }
+.color-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+.color-dot.active { border-color: #fff; }
+
+/* ── Analysis Table ── */
+.analysis-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--mono); }
+.analysis-table th { text-align: left; padding: 7px 8px; color: var(--text3); border-bottom: 1px solid var(--border); font-weight: 500; font-size: 11px; white-space: nowrap; }
+.analysis-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; }
+.analysis-table tr:last-child td { border-bottom: none; }
+.analysis-table tr:hover td { background: var(--bg3); }
+.sort-header { cursor: pointer; user-select: none; }
+.sort-header:hover { color: var(--accent); }
+
+/* ── Modal ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; display: flex; align-items: flex-end; }
+.modal { background: var(--bg2); border-top: 1px solid var(--border2); border-radius: 12px 12px 0 0; padding: 20px 16px 32px; width: 100%; max-height: 90vh; overflow-y: auto; }
+.modal-title { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 16px; }
+.modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+
+/* ── Toast ── */
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--bg3); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 9px 18px; border-radius: 20px; z-index: 999; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap; }
+#toast.show { opacity: 1; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ── Photo grid ── */
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.photo-thumb { position: relative; aspect-ratio: 1; border-radius: var(--radius); overflow: hidden; background: var(--bg3); }
+.photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.photo-thumb .del { position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,0.6); color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.photo-add { aspect-ratio: 1; border-radius: var(--radius); background: var(--bg3); border: 1px dashed var(--border2); display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--text3); cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <span class="logo">FIELDLOG</span>
+    <div>
+      <div class="project-label">PROJECT</div>
+      <div class="project-name" id="proj-display">—</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="sync-btn" onclick="exportData()">⬇ EXPORT</button>
+  </div>
+  <div id="nav">
+    <div class="nav-tab active" data-tab="units" onclick="switchTab('units')">UNITS</div>
+    <div class="nav-tab" data-tab="log" onclick="switchTab('log')">FIND LOG</div>
+    <div class="nav-tab" data-tab="analysis" onclick="switchTab('analysis')">ANALYSIS</div>
+    <div class="nav-tab" data-tab="settings" onclick="switchTab('settings')">SETUP</div>
+  </div>
+  <div id="main"></div>
+</div>
+<div id="toast"></div>
+<input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" multiple>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+const DEFAULT_TYPES = [
+  'Flaked lithics / debitage','Projectile points','Ground stone',
+  'Ceramics','Bone / faunal','FCR / fire-cracked rock',
+  'Historic material','Charcoal / botanical'
+];
+
+let state = {
+  project: '',
+  customTypes: [],
+  units: [],       // {id, name, datum, notes, levels:[...]}
+  nextFS: 1,
+};
+// level: {id, unitId, num, top, bottom, isNatStrat, stratDesc, soilColor, soilTex, notes, artifacts:[], photos:[], sketch:null}
+// artifact: {id, fsNum, type, count, isIndividual, notes}
+
+function save() { try { localStorage.setItem('fieldlog_v2', JSON.stringify(state)); } catch(e){} }
+function load() {
+  try {
+    const d = localStorage.getItem('fieldlog_v2');
+    if (d) state = JSON.parse(d);
+  } catch(e) {}
+}
+
+function allTypes() { return [...DEFAULT_TYPES, ...state.customTypes]; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+// ══════════════════════════════════════════════════════════════
+// TAB ROUTING
+// ══════════════════════════════════════════════════════════════
+let currentTab = 'units';
+let tabHistory = []; // stack: [{tab, data}]
+
+function switchTab(tab, data) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  render(tab, data);
+}
+
+function render(tab, data) {
+  const m = document.getElementById('main');
+  m.scrollTop = 0;
+  if (tab === 'units') renderUnits(m, data);
+  else if (tab === 'unit-detail') renderUnitDetail(m, data);
+  else if (tab === 'level-detail') renderLevelDetail(m, data);
+  else if (tab === 'log') renderFindLog(m, data);
+  else if (tab === 'analysis') renderAnalysis(m, data);
+  else if (tab === 'settings') renderSettings(m);
+}
+
+// ══════════════════════════════════════════════════════════════
+// UNITS LIST
+// ══════════════════════════════════════════════════════════════
+function renderUnits(m) {
+  let html = `<div class="card">
+    <div class="card-title">EXCAVATION UNITS</div>`;
+  if (state.units.length === 0) {
+    html += `<div class="empty-state"><div class="ico">⬜</div>No units yet.<br>Add your first unit below.</div>`;
+  } else {
+    state.units.forEach(u => {
+      const lvls = u.levels.length;
+      const arts = u.levels.reduce((a,l)=>a+l.artifacts.length,0);
+      html += `<div class="item-row" onclick="openUnit('${u.id}')">
+        <div class="item-main">
+          <div class="item-title">${esc(u.name)}</div>
+          <div class="item-sub">${lvls} level${lvls!==1?'s':''} · ${arts} find record${arts!==1?'s':''}</div>
+        </div>
+        <div class="item-arrow">›</div>
+      </div>`;
+    });
+  }
+  html += `</div>
+  <button class="btn btn-primary btn-full" onclick="showAddUnit()">+ ADD UNIT</button>`;
+  m.innerHTML = html;
+}
+
+function openUnit(id) {
+  const unit = state.units.find(u=>u.id===id);
+  if(!unit) return;
+  currentTab = 'unit-detail';
+  render('unit-detail', {unitId: id});
+}
+
+function showAddUnit() {
+  showModal(`<div class="modal-title">NEW EXCAVATION UNIT</div>
+    <div class="field"><div class="section-label">UNIT DESIGNATION</div><input id="mu-name" placeholder="e.g. N100E200" autocomplete="off"></div>
+    <div class="field"><div class="section-label">DATUM / ELEVATION (optional)</div><input id="mu-datum" placeholder="e.g. 5482m asl" autocomplete="off"></div>
+    <div class="field"><div class="section-label">NOTES</div><textarea id="mu-notes" placeholder="Location, crew, context..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">CANCEL</button>
+      <button class="btn btn-primary" style="flex:2" onclick="addUnit()">CREATE UNIT</button>
+    </div>`);
+  setTimeout(()=>document.getElementById('mu-name').focus(),100);
+}
+
+function addUnit() {
+  const name = document.getElementById('mu-name').value.trim();
+  if(!name){toast('Unit name required'); return;}
+  const unit = {id:uid(), name, datum: document.getElementById('mu-datum').value.trim(), notes: document.getElementById('mu-notes').value.trim(), levels:[]};
+  state.units.push(unit);
+  save();
+  closeModal();
+  toast('Unit created');
+  openUnit(unit.id);
+}
+
+// ══════════════════════════════════════════════════════════════
+// UNIT DETAIL
+// ══════════════════════════════════════════════════════════════
+function renderUnitDetail(m, {unitId}) {
+  const unit = state.units.find(u=>u.id===unitId);
+  if(!unit){switchTab('units');return;}
+  let html = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+    <button class="btn btn-secondary btn-sm" onclick="switchTab('units')">‹ UNITS</button>
+    <div style="flex:1;font-family:var(--mono);font-size:16px;font-weight:600;color:var(--text)">${esc(unit.name)}</div>
+    <button class="btn btn-secondary btn-sm" onclick="editUnit('${unitId}')">EDIT</button>
+  </div>`;
+  if(unit.datum) html += `<div style="font-size:12px;color:var(--text2);font-family:var(--mono);margin-bottom:12px;">DATUM: ${esc(unit.datum)}</div>`;
+  if(unit.notes) html += `<div class="card" style="margin-bottom:12px;font-size:13px;color:var(--text2)">${esc(unit.notes)}</div>`;
+
+  html += `<div class="card"><div class="card-title">LEVELS</div>`;
+  if(unit.levels.length===0){
+    html += `<div class="empty-state" style="padding:24px 0"><div class="ico">📐</div>No levels recorded yet.</div>`;
+  } else {
+    const sorted = [...unit.levels].sort((a,b)=>a.num-b.num);
+    sorted.forEach(l=>{
+      const ac = l.artifacts.length;
+      const artCount = l.artifacts.reduce((s,a)=>s+(parseInt(a.count)||1),0);
+      html += `<div class="item-row" onclick="openLevel('${unitId}','${l.id}')">
+        <div class="item-main">
+          <div class="item-title" style="display:flex;align-items:center;gap:6px;">
+            Level ${l.num}
+            ${l.isNatStrat?`<span class="badge badge-gold">NAT STRAT</span>`:''}
+          </div>
+          <div class="item-sub">${l.top}–${l.bottom} cmbs · ${ac} FS record${ac!==1?'s':''} · ${artCount} item${artCount!==1?'s':''}</div>
+        </div>
+        <div class="item-arrow">›</div>
+      </div>`;
+    });
+  }
+  html += `</div>
+  <button class="btn btn-primary btn-full" onclick="showAddLevel('${unitId}')">+ ADD LEVEL</button>
+  <div style="height:16px"></div>
+  <button class="btn btn-danger btn-full btn-sm" onclick="confirmDeleteUnit('${unitId}')">DELETE UNIT</button>`;
+  m.innerHTML = html;
+}
+
+function showAddLevel(unitId) {
+  const unit = state.units.find(u=>u.id===unitId);
+  const nextNum = unit.levels.length + 1;
+  const prevBottom = unit.levels.length>0 ? Math.max(...unit.levels.map(l=>parseInt(l.bottom)||0)) : 0;
+  showModal(`<div class="modal-title">ADD LEVEL — ${esc(unit.name)}</div>
+    <div class="row3">
+      <div class="field"><div class="section-label">LEVEL #</div><input id="ml-num" type="number" value="${nextNum}" min="1"></div>
+      <div class="field"><div class="section-label">TOP (cmbs)</div><input id="ml-top" type="number" value="${prevBottom}" min="0"></div>
+      <div class="field"><div class="section-label">BOTTOM (cmbs)</div><input id="ml-bot" type="number" value="${prevBottom+10}" min="0"></div>
+    </div>
+    <label class="checkbox-row"><input type="checkbox" id="ml-nat"><span class="toggle-label">Natural stratum</span></label>
+    <div class="field" id="strat-desc-field" style="display:none"><div class="section-label">STRATUM DESCRIPTION</div><input id="ml-strat" placeholder="e.g. Stratum IIb, dark brown silty clay"></div>
+    <div class="row2">
+      <div class="field"><div class="section-label">SOIL COLOR (Munsell)</div><input id="ml-color" placeholder="e.g. 10YR 4/3"></div>
+      <div class="field"><div class="section-label">TEXTURE</div>
+        <select id="ml-tex"><option value="">—</option><option>Sandy loam</option><option>Loam</option><option>Silt loam</option><option>Clay loam</option><option>Silty clay</option><option>Sandy clay loam</option><option>Gravelly loam</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="field"><div class="section-label">NOTES</div><textarea id="ml-notes" placeholder="Observations, inclusions, contacts..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">CANCEL</button>
+      <button class="btn btn-primary" style="flex:2" onclick="addLevel('${unitId}')">ADD LEVEL</button>
+    </div>`);
+  document.getElementById('ml-nat').onchange = function(){
+    document.getElementById('strat-desc-field').style.display = this.checked?'block':'none';
+  };
+}
+
+function addLevel(unitId) {
+  const unit = state.units.find(u=>u.id===unitId);
+  const num = parseInt(document.getElementById('ml-num').value)||1;
+  const top = document.getElementById('ml-top').value;
+  const bot = document.getElementById('ml-bot').value;
+  if(!top && top!=='0' || !bot){toast('Top and bottom depth required');return;}
+  const level = {
+    id: uid(), unitId, num,
+    top: parseFloat(top), bottom: parseFloat(bot),
+    isNatStrat: document.getElementById('ml-nat').checked,
+    stratDesc: document.getElementById('ml-strat')?.value.trim()||'',
+    soilColor: document.getElementById('ml-color').value.trim(),
+    soilTex: document.getElementById('ml-tex').value,
+    notes: document.getElementById('ml-notes').value.trim(),
+    artifacts: [], photos: [], sketch: null
+  };
+  unit.levels.push(level);
+  save();
+  closeModal();
+  openLevel(unitId, level.id);
+}
+
+function editUnit(unitId) {
+  const u = state.units.find(x=>x.id===unitId);
+  showModal(`<div class="modal-title">EDIT UNIT</div>
+    <div class="field"><div class="section-label">UNIT DESIGNATION</div><input id="eu-name" value="${esc(u.name)}"></div>
+    <div class="field"><div class="section-label">DATUM</div><input id="eu-datum" value="${esc(u.datum)}"></div>
+    <div class="field"><div class="section-label">NOTES</div><textarea id="eu-notes">${esc(u.notes)}</textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">CANCEL</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveEditUnit('${unitId}')">SAVE</button>
+    </div>`);
+}
+function saveEditUnit(unitId) {
+  const u = state.units.find(x=>x.id===unitId);
+  u.name = document.getElementById('eu-name').value.trim()||u.name;
+  u.datum = document.getElementById('eu-datum').value.trim();
+  u.notes = document.getElementById('eu-notes').value.trim();
+  save(); closeModal(); render('unit-detail',{unitId}); toast('Saved');
+}
+function confirmDeleteUnit(unitId) {
+  const u = state.units.find(x=>x.id===unitId);
+  showModal(`<div class="modal-title">DELETE UNIT?</div>
+    <p style="color:var(--text2);font-size:13px;margin-bottom:16px;">This will permanently delete <strong>${esc(u.name)}</strong> and all its levels and find records.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">CANCEL</button>
+      <button class="btn btn-danger" style="flex:2" onclick="deleteUnit('${unitId}')">DELETE</button>
+    </div>`);
+}
+function deleteUnit(unitId) {
+  state.units = state.units.filter(u=>u.id!==unitId);
+  save(); closeModal(); switchTab('units'); toast('Unit deleted');
+}
+
+// ══════════════════════════════════════════════════════════════
+// LEVEL DETAIL
+// ══════════════════════════════════════════════════════════════
+function openLevel(unitId, levelId) {
+  currentTab = 'level-detail';
+  render('level-detail', {unitId, levelId});
+}
+
+function renderLevelDetail(m, {unitId, levelId}) {
+  const unit = state.units.find(u=>u.id===unitId);
+  const level = unit?.levels.find(l=>l.id===levelId);
+  if(!unit||!level){render('unit-detail',{unitId});return;}
+
+  let html = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+    <button class="btn btn-secondary btn-sm" onclick="render('unit-detail',{unitId:'${unitId}'})">‹ ${esc(unit.name)}</button>
+    <div style="flex:1;font-family:var(--mono);font-size:15px;font-weight:600;">
+      Level ${level.num} ${level.isNatStrat?'<span class="badge badge-gold">NAT STRAT</span>':''}
+    </div>
+  </div>`;
+
+  // Level info card
+  html += `<div class="card"><div class="card-title">PROVENIENCE</div>
+    <div class="row3" style="margin-bottom:10px;">
+      <div><div class="section-label">TOP</div><div style="font-family:var(--mono);font-size:15px;">${level.top} cm</div></div>
+      <div><div class="section-label">BOTTOM</div><div style="font-family:var(--mono);font-size:15px;">${level.bottom} cm</div></div>
+      <div><div class="section-label">THICKNESS</div><div style="font-family:var(--mono);font-size:15px;">${(level.bottom-level.top).toFixed(1)} cm</div></div>
+    </div>`;
+  if(level.soilColor||level.soilTex) html += `<div class="row2" style="margin-bottom:8px;">
+    ${level.soilColor?`<div><div class="section-label">MUNSELL</div><div style="font-size:13px;">${esc(level.soilColor)}</div></div>`:''}
+    ${level.soilTex?`<div><div class="section-label">TEXTURE</div><div style="font-size:13px;">${esc(level.soilTex)}</div></div>`:''}
+  </div>`;
+  if(level.isNatStrat&&level.stratDesc) html += `<div style="font-size:12px;color:var(--text2);margin-bottom:4px;">${esc(level.stratDesc)}</div>`;
+  if(level.notes) html += `<div style="font-size:13px;color:var(--text2);margin-top:4px;">${esc(level.notes)}</div>`;
+  html += `<div style="margin-top:10px;"><button class="btn btn-secondary btn-sm" onclick="editLevel('${unitId}','${levelId}')">EDIT LEVEL INFO</button></div>
+  </div>`;
+
+  // Artifacts
+  html += `<div class="card"><div class="card-title">FIELD SPECIMENS</div>`;
+  if(level.artifacts.length===0){
+    html += `<div class="empty-state" style="padding:16px 0"><div class="ico">📦</div>No finds recorded.</div>`;
+  } else {
+    level.artifacts.forEach(a=>{
+      const isInd = a.isIndividual;
+      html += `<div class="fs-row">
+        <div class="fs-header">
+          <span class="fs-number">FS-${String(a.fsNum).padStart(3,'0')}</span>
+          <span class="badge ${isInd?'badge-blue':'badge-green'}">${isInd?'INDIVIDUAL':'BULK'}</span>
+          <span class="badge badge-gold" style="margin-left:2px;">${isInd?'1':a.count} item${(!isInd&&parseInt(a.count)!==1)?'s':''}</span>
+          <span class="fs-delete" onclick="deleteArtifact('${unitId}','${levelId}','${a.id}')">×</span>
+        </div>
+        <div style="font-size:13px;font-weight:500;">${esc(a.type)}</div>
+        ${a.notes?`<div style="font-size:12px;color:var(--text2);margin-top:3px;">${esc(a.notes)}</div>`:''}
+      </div>`;
+    });
+  }
+  html += `<button class="btn btn-primary btn-full" style="margin-top:6px;" onclick="showAddArtifact('${unitId}','${levelId}')">+ LOG FIND</button></div>`;
+
+  // Sketch
+  html += `<div class="card"><div class="card-title">UNIT SKETCH — Level ${level.num}</div>
+    <div class="sketch-toolbar">
+      <button class="tool-btn active" id="tool-draw" onclick="setTool('draw')">✏ DRAW</button>
+      <button class="tool-btn" id="tool-artifact" onclick="setTool('artifact')">📍 ARTIFACT</button>
+      <button class="tool-btn" id="tool-erase" onclick="setTool('erase')">⌫ ERASE</button>
+      <div style="display:flex;gap:5px;align-items:center;margin-left:auto;">
+        <div class="color-dot active" style="background:#d4dae8" data-color="#d4dae8" onclick="setColor(this)"></div>
+        <div class="color-dot" style="background:#4a9eff" data-color="#4a9eff" onclick="setColor(this)"></div>
+        <div class="color-dot" style="background:#e8a838" data-color="#e8a838" onclick="setColor(this)"></div>
+        <div class="color-dot" style="background:#3dba7a" data-color="#3dba7a" onclick="setColor(this)"></div>
+        <div class="color-dot" style="background:#e05555" data-color="#e05555" onclick="setColor(this)"></div>
+      </div>
+      <button class="tool-btn" onclick="clearSketch('${unitId}','${levelId}')">CLEAR</button>
+    </div>
+    <div id="sketch-wrap">
+      <canvas id="sketch-canvas" height="320"></canvas>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px;">
+      <button class="btn btn-secondary btn-sm" onclick="saveSketch('${unitId}','${levelId}')">💾 SAVE SKETCH</button>
+      <span style="font-size:11px;color:var(--text3);align-self:center;">Tap ARTIFACT to pin a find location</span>
+    </div>
+  </div>`;
+
+  // Photos
+  html += `<div class="card"><div class="card-title">PHOTOS</div>
+    <div class="photo-grid" id="photo-grid">`;
+  (level.photos||[]).forEach((p,i)=>{
+    html += `<div class="photo-thumb"><img src="${p}" loading="lazy"><button class="del" onclick="deletePhoto('${unitId}','${levelId}',${i})">×</button></div>`;
+  });
+  html += `<div class="photo-add" onclick="addPhoto('${unitId}','${levelId}')">📷</div>
+    </div></div>`;
+
+  html += `<div style="height:20px;"></div>
+  <button class="btn btn-danger btn-full btn-sm" onclick="confirmDeleteLevel('${unitId}','${levelId}')">DELETE LEVEL</button>
+  <div style="height:24px;"></div>`;
+
+  m.innerHTML = html;
+  initSketch(unit, level);
+}
+
+// ══════════════════════════════════════════════════════════════
+// ARTIFACT LOGGING
+// ══════════════════════════════════════════════════════════════
+function showAddArtifact(unitId, levelId) {
+  const types = allTypes();
+  const typeOpts = types.map(t=>`<option>${esc(t)}</option>`).join('');
+  showModal(`<div class="modal-title">LOG FIND</div>
+    <div class="field"><div class="section-label">MATERIAL TYPE</div>
+      <select id="aa-type"><option value="">— Select type —</option>${typeOpts}<option value="__custom__">+ Custom type...</option></select>
+    </div>
+    <div class="field" id="custom-type-field" style="display:none">
+      <div class="section-label">CUSTOM TYPE</div><input id="aa-custom" placeholder="Describe material type">
+    </div>
+    <div class="field"><div class="section-label">RECORD TYPE</div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button id="rt-bulk" class="btn btn-green" style="flex:1" onclick="setRecordType('bulk')">BULK LOT</button>
+        <button id="rt-ind" class="btn btn-secondary" style="flex:1" onclick="setRecordType('individual')">INDIVIDUAL FS</button>
+      </div>
+    </div>
+    <div class="field" id="count-field">
+      <div class="section-label">COUNT</div><input id="aa-count" type="number" value="1" min="1">
+    </div>
+    <div class="field"><div class="section-label">NOTES (optional)</div><textarea id="aa-notes" placeholder="Condition, raw material, context..."></textarea></div>
+    <div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:12px;" id="fs-preview">FS-${String(state.nextFS).padStart(3,'0')} will be assigned</div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">CANCEL</button>
+      <button class="btn btn-primary" style="flex:2" onclick="addArtifact('${unitId}','${levelId}')">LOG FIND</button>
+    </div>`);
+  let isIndividual = false;
+  window._recordType = 'bulk';
+  document.getElementById('aa-type').onchange = function(){
+    document.getElementById('custom-type-field').style.display = this.value==='__custom__'?'block':'none';
+  };
+  window.setRecordType = function(t){
+    window._recordType = t;
+    document.getElementById('rt-bulk').className = 'btn '+(t==='bulk'?'btn-green':'btn-secondary');
+    document.getElementById('rt-bulk').style.flex='1';
+    document.getElementById('rt-ind').className = 'btn '+(t==='individual'?'btn-blue':'btn-secondary');
+    document.getElementById('rt-ind').style.flex='1';
+    document.getElementById('rt-ind').style.background = t==='individual'?'var(--accent)':'';
+    document.getElementById('rt-ind').style.color = t==='individual'?'#fff':'';
+    document.getElementById('count-field').style.display = t==='individual'?'none':'block';
+  };
+}
+
+function addArtifact(unitId, levelId) {
+  const unit = state.units.find(u=>u.id===unitId);
+  const level = unit.levels.find(l=>l.id===levelId);
+  let type = document.getElementById('aa-type').value;
+  if(type==='__custom__') {
+    type = document.getElementById('aa-custom').value.trim();
+    if(type && !state.customTypes.includes(type)) state.customTypes.push(type);
+  }
+  if(!type){toast('Select a material type');return;}
+  const isIndividual = window._recordType === 'individual';
+  const count = isIndividual ? 1 : (parseInt(document.getElementById('aa-count').value)||1);
+  const art = {
+    id: uid(), fsNum: state.nextFS++, type, count, isIndividual,
+    notes: document.getElementById('aa-notes').value.trim()
+  };
+  level.artifacts.push(art);
+  save();
+  closeModal();
+  openLevel(unitId, levelId);
+  toast(`FS-${String(art.fsNum).padStart(3,'0')} logged`);
+}
+
+function deleteArtifact(unitId, levelId, artId) {
+  const unit = state.units.find(u=>u.id===unitId);
+  const level = unit.levels.find(l=>l.id===levelId);
+  level.artifacts = level.artifacts.filter(a=>a.id!==artId);
+  save(); openLevel(unitId, levelId); toast('Record deleted');
+}
+
+function editLevel(unitId, levelId) {
+  const unit = state.units.find(u=>u.id===unitId);
+  const level = unit.levels.find(l=>l.id===levelId);
+  showModal(`<div class="modal-title">EDIT LEVEL ${level.num}</div>
+    <div class="row3">
+      <div class="field"><div class="section-label">LEVEL #</div><input id="el-num" type="number" value="${level.num}"></div>
+      <div class="field"><div class="section-label">TOP (cmbs)</div><input id="el-top" type="number" value="${level.top}"></div>
+      <div class="field"><div class="section-label">BOTTOM (cmbs)</div><input id="el-bot" type="number" value="${level.bottom}"></div>
+    </div>
+    <label class="checkbox-row"><input type="checkbox" id="el-nat" ${level.isNatStrat?'checked':''}><span class="toggle-label">Natural stratum</span></label>
+    <div class="field"><div class="section-label">STRATUM DESCRIPTION</div><input id="el-strat" value="${esc(level.stratDesc)}"></div>
+    <div class="row2">
+      <div class="field"><div class="section-label">MUNSELL</div><input id="el-color" value="${esc(level.soilColor)}"></div>
+      <div class="field"><div class="section-label">TEXTURE</div>
+        <select id="el-tex"><option value="">—</option><option>Sandy loam</option><option>Loam</option><option>Silt loam</option><option>Clay loam</option><option>Silty clay</option><option>Sandy clay loam</option><option>Gravelly loam</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="field"><div class="section-label">NOTES</div><textarea id="el-notes">${esc(level.notes)}</textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">CANCEL</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveEditLevel('${unitId}','${levelId}')">SAVE</button>
+    </div>`);
+  document.getElementById('el-tex').value = level.soilTex||'';
+}
+function saveEditLevel(unitId, levelId) {
+  const unit = state.units.find(u=>u.id===unitId);
+  const level = unit.levels.find(l=>l.id===levelId);
+  level.num = parseInt(document.getElementById('el-num').value)||level.num;
+  level.top = parseFloat(document.getElementById('el-top').value)||level.top;
+  level.bottom = parseFloat(document.getElementById('el-bot').value)||level.bottom;
+  level.isNatStrat = document.getElementById('el-nat').checked;
+  level.stratDesc = document.getElementById('el-strat').value.trim();
+  level.soilColor = document.getElementById('el-color').value.trim();
+  level.soilTex = document.getElementById('el-tex').value;
+  level.notes = document.getElementById('el-notes').value.trim();
+  save(); closeModal(); openLevel(unitId, levelId); toast('Level updated');
+}
+function confirmDeleteLevel(unitId, levelId) {
+  showModal(`<div class="modal-title">DELETE LEVEL?</div>
+    <p style="color:var(--text2);font-size:13px;margin-bottom:16px;">All find records and sketches in this level will be deleted.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">CANCEL</button>
+      <button class="btn btn-danger" style="flex:2" onclick="deleteLevel('${unitId}','${levelId}')">DELETE</button>
+    </div>`);
+}
+function deleteLevel(unitId, levelId) {
+  const unit = state.units.find(u=>u.id===unitId);
+  unit.levels = unit.levels.filter(l=>l.id!==levelId);
+  save(); closeModal(); render('unit-detail',{unitId}); toast('Level deleted');
+}
+
+// ══════════════════════════════════════════════════════════════
+// SKETCH ENGINE
+// ══════════════════════════════════════════════════════════════
+let sketchTool = 'draw';
+let sketchColor = '#d4dae8';
+let drawing = false;
+let lastX = 0, lastY = 0;
+
+function setTool(t) {
+  sketchTool = t;
+  ['draw','artifact','erase'].forEach(x=>{
+    const b = document.getElementById('tool-'+x);
+    if(b) b.classList.toggle('active', x===t);
+  });
+  const canvas = document.getElementById('sketch-canvas');
+  if(canvas) canvas.style.cursor = t==='erase'?'cell':t==='artifact'?'crosshair':'crosshair';
+}
+function setColor(el) {
+  sketchColor = el.dataset.color;
+  document.querySelectorAll('.color-dot').forEach(d=>d.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function initSketch(unit, level) {
+  const canvas = document.getElementById('sketch-canvas');
+  if(!canvas) return;
+  const wrap = document.getElementById('sketch-wrap');
+  canvas.width = wrap.offsetWidth || 340;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#1a1f2b';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 0.5;
+  for(let x=0;x<canvas.width;x+=20){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();}
+  for(let y=0;y<canvas.height;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}
+
+  // Unit border
+  ctx.strokeStyle = 'rgba(74,158,255,0.3)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(20, 20, canvas.width-40, canvas.height-40);
+  ctx.fillStyle = 'rgba(74,158,255,0.6)';
+  ctx.font = '10px IBM Plex Mono';
+  ctx.fillText(`${unit.name} · Level ${level.num} · ${level.top}–${level.bottom} cmbs`, 24, 14);
+
+  // Restore saved sketch
+  if(level.sketch) {
+    const img = new Image();
+    img.onload = ()=>ctx.drawImage(img,0,0);
+    img.src = level.sketch;
+  }
+
+  // Draw existing artifact pins
+  if(level._pins) level._pins.forEach(p=>drawPin(ctx,p.x,p.y,p.label,p.color||'#e8a838'));
+
+  // Touch/mouse events
+  function getPos(e) {
+    const r = canvas.getBoundingClientRect();
+    const src = e.touches ? e.touches[0] : e;
+    return { x: (src.clientX - r.left) * (canvas.width / r.width), y: (src.clientY - r.top) * (canvas.height / r.height) };
+  }
+
+  function startDraw(e) {
+    e.preventDefault();
+    const {x,y} = getPos(e);
+    if(sketchTool === 'artifact') {
+      // Pick which FS to pin
+      const level2 = unit.levels.find(l=>l.id===level.id);
+      if(!level2.artifacts.length){toast('Log a find first');return;}
+      if(!level2._pins) level2._pins = [];
+      const opts = level2.artifacts.map(a=>`<option value="${a.id}">FS-${String(a.fsNum).padStart(3,'0')} — ${a.type.slice(0,28)}</option>`).join('');
+      showModal(`<div class="modal-title">PIN ARTIFACT LOCATION</div>
+        <div class="field"><div class="section-label">SELECT FIND</div><select id="pin-fs">${opts}</select></div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">CANCEL</button>
+          <button class="btn btn-gold" style="flex:2" onclick="addPin(${x},${y},'${unit.id}','${level.id}')">PIN HERE</button>
+        </div>`);
+      return;
+    }
+    drawing = true;
+    lastX = x; lastY = y;
+    ctx.beginPath(); ctx.moveTo(x,y);
+  }
+
+  function doErase(x,y){
+    ctx.save();
+    ctx.globalCompositeOperation='destination-out';
+    ctx.beginPath();
+    ctx.arc(x,y,12,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function moveDraw(e) {
+    if(!drawing) return;
+    e.preventDefault();
+    const {x,y} = getPos(e);
+    if(sketchTool==='erase'){doErase(x,y);lastX=x;lastY=y;return;}
+    ctx.strokeStyle = sketchColor;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineTo(x,y);
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x,y);
+    lastX=x; lastY=y;
+  }
+
+  function endDraw(e) { drawing = false; }
+
+  canvas.addEventListener('touchstart', startDraw, {passive:false});
+  canvas.addEventListener('touchmove', moveDraw, {passive:false});
+  canvas.addEventListener('touchend', endDraw);
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', moveDraw);
+  canvas.addEventListener('mouseup', endDraw);
+}
+
+function drawPin(ctx, x, y, label, color) {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = '#0f1117';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(x, y, 7, 0, Math.PI*2);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#0f1117';
+  ctx.font = 'bold 8px IBM Plex Mono';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y);
+  ctx.textAlign = 'start';
+  ctx.textBaseline = 'alphabetic';
+}
+
+window.addPin = function(x, y, unitId, levelId) {
+  const unit = state.units.find(u=>u.id===unitId);
+  const level = unit.levels.find(l=>l.id===levelId);
+  const artId = document.getElementById('pin-fs').value;
+  const art = level.artifacts.find(a=>a.id===artId);
+  if(!level._pins) level._pins = [];
+  const label = String(art.fsNum).padStart(3,'0');
+  level._pins.push({x,y,label,color:'#e8a838',artId});
+  closeModal();
+  const canvas = document.getElementById('sketch-canvas');
+  if(canvas) drawPin(canvas.getContext('2d'),x,y,label,'#e8a838');
+  toast(`FS-${label} pinned`);
+};
+
+function saveSketch(unitId, levelId) {
+  const canvas = document.getElementById('sketch-canvas');
+  if(!canvas) return;
+  const unit = state.units.find(u=>u.id===unitId);
+  const level = unit.levels.find(l=>l.id===levelId);
+  level.sketch = canvas.toDataURL('image/png');
+  save(); toast('Sketch saved');
+}
+
+function clearSketch(unitId, levelId) {
+  const unit = state.units.find(u=>u.id===unitId);
+  const level = unit.levels.find(l=>l.id===levelId);
+  level.sketch = null; level._pins = [];
+  save();
+  openLevel(unitId, levelId);
+}
+
+// ══════════════════════════════════════════════════════════════
+// PHOTOS
+// ══════════════════════════════════════════════════════════════
+let _photoCtx = null;
+function addPhoto(unitId, levelId) {
+  _photoCtx = {unitId, levelId};
+  const inp = document.getElementById('photo-input');
+  inp.value = '';
+  inp.onchange = function(){
+    const unit = state.units.find(u=>u.id===_photoCtx.unitId);
+    const level = unit.levels.find(l=>l.id===_photoCtx.levelId);
+    Array.from(this.files).forEach(file=>{
+      const reader = new FileReader();
+      reader.onload = e=>{
+        if(!level.photos) level.photos=[];
+        level.photos.push(e.target.result);
+        save();
+        openLevel(_photoCtx.unitId, _photoCtx.levelId);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+  inp.click();
+}
+function deletePhoto(unitId, levelId, idx) {
+  const unit = state.units.find(u=>u.id===unitId);
+  const level = unit.levels.find(l=>l.id===levelId);
+  level.photos.splice(idx,1);
+  save(); openLevel(unitId, levelId);
+}
+
+// ══════════════════════════════════════════════════════════════
+// FIND LOG (global)
+// ══════════════════════════════════════════════════════════════
+function renderFindLog(m) {
+  let rows = [];
+  state.units.forEach(u=>{
+    u.levels.forEach(l=>{
+      l.artifacts.forEach(a=>{
+        rows.push({unit:u.name, level:l.num, depth:`${l.top}–${l.bottom}`, fsNum:a.fsNum, type:a.type, count:a.isIndividual?1:a.count, kind:a.isIndividual?'IND':'BULK', notes:a.notes});
+      });
+    });
+  });
+  rows.sort((a,b)=>a.fsNum-b.fsNum);
+
+  let html = `<div class="card"><div class="card-title">FIND LOG — ALL UNITS (${rows.length} records)</div>`;
+  if(rows.length===0){
+    html += `<div class="empty-state"><div class="ico">📋</div>No finds logged yet.</div>`;
+  } else {
+    html += `<div style="overflow-x:auto;"><table class="analysis-table">
+      <thead><tr>
+        <th>FS</th><th>UNIT</th><th>LVL</th><th>DEPTH</th><th>TYPE</th><th>CNT</th><th>KIND</th>
+      </tr></thead><tbody>`;
+    rows.forEach(r=>{
+      html += `<tr>
+        <td><span class="badge badge-blue">FS-${String(r.fsNum).padStart(3,'0')}</span></td>
+        <td style="font-family:var(--mono)">${esc(r.unit)}</td>
+        <td>${r.level}</td>
+        <td style="font-family:var(--mono);white-space:nowrap">${r.depth}</td>
+        <td>${esc(r.type)}</td>
+        <td>${r.count}</td>
+        <td><span class="badge ${r.kind==='IND'?'badge-blue':'badge-green'}">${r.kind}</span></td>
+      </tr>`;
+    });
+    html += `</tbody></table></div>`;
+  }
+  html += `</div>`;
+  m.innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════════════════
+// ANALYSIS
+// ══════════════════════════════════════════════════════════════
+let sortCol = 'unit', sortAsc = true;
+function renderAnalysis(m) {
+  // Build flat rows
+  let rows = [];
+  state.units.forEach(u=>{
+    u.levels.forEach(l=>{
+      const total = l.artifacts.reduce((s,a)=>s+(a.isIndividual?1:parseInt(a.count)||1),0);
+      const byType = {};
+      l.artifacts.forEach(a=>{
+        byType[a.type] = (byType[a.type]||0) + (a.isIndividual?1:parseInt(a.count)||1);
+      });
+      rows.push({unit:u.name, level:l.num, top:l.top, bottom:l.bottom, isNatStrat:l.isNatStrat, munsell:l.soilColor, texture:l.soilTex, totalFinds:total, fsCount:l.artifacts.length, byType});
+    });
+  });
+
+  // Sort
+  rows.sort((a,b)=>{
+    let va=a[sortCol], vb=b[sortCol];
+    if(typeof va==='string') return sortAsc?va.localeCompare(vb):vb.localeCompare(va);
+    return sortAsc?va-vb:vb-va;
+  });
+
+  function sh(col, label) {
+    return `<th class="sort-header" onclick="setSortCol('${col}')">${label}${sortCol===col?(sortAsc?' ▲':' ▼'):''}</th>`;
+  }
+
+  let html = `<div class="card"><div class="card-title">DATA TABLE — ${rows.length} level records</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-family:var(--mono);">Tap column headers to sort · Export to CSV for spreadsheet analysis</div>
+    <div style="overflow-x:auto;"><table class="analysis-table">
+      <thead><tr>${sh('unit','UNIT')}${sh('level','LVL')}${sh('top','TOP')}${sh('bottom','BOT')}${sh('totalFinds','ITEMS')}${sh('fsCount','FS#S')}<th>NAT</th><th>TYPE BREAKDOWN</th></tr></thead>
+      <tbody>`;
+
+  rows.forEach(r=>{
+    const breakdown = Object.entries(r.byType).map(([t,c])=>`${c}× ${t.split('/')[0].trim()}`).join(', ') || '—';
+    html += `<tr>
+      <td style="font-family:var(--mono);font-weight:500;">${esc(r.unit)}</td>
+      <td>${r.level}</td>
+      <td style="font-family:var(--mono)">${r.top}</td>
+      <td style="font-family:var(--mono)">${r.bottom}</td>
+      <td style="font-family:var(--mono);font-weight:600;color:${r.totalFinds>0?'var(--accent)':'var(--text3)'}">${r.totalFinds}</td>
+      <td style="font-family:var(--mono)">${r.fsCount}</td>
+      <td>${r.isNatStrat?'<span class="badge badge-gold">Y</span>':''}</td>
+      <td style="font-size:11px;color:var(--text2)">${esc(breakdown)}</td>
+    </tr>`;
+  });
+
+  html += `</tbody></table></div></div>
+  <button class="btn btn-gold btn-full" onclick="exportCSV()">⬇ EXPORT CSV</button>`;
+  m.innerHTML = html;
+}
+
+window.setSortCol = function(col) {
+  if(sortCol===col) sortAsc=!sortAsc; else {sortCol=col; sortAsc=true;}
+  renderAnalysis(document.getElementById('main'));
+};
+
+// ══════════════════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════════════════
+function renderSettings(m) {
+  const customTypes = state.customTypes;
+  let html = `<div class="card"><div class="card-title">PROJECT</div>
+    <div class="field"><div class="section-label">PROJECT NAME</div>
+      <input id="s-project" value="${esc(state.project)}" placeholder="e.g. 5LR.1234 Survey 2025">
+    </div>
+    <div class="field"><div class="section-label">NEXT FS NUMBER</div>
+      <input id="s-nextfs" type="number" value="${state.nextFS}" min="1">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="saveSettings()">SAVE PROJECT SETTINGS</button>
+  </div>
+
+  <div class="card"><div class="card-title">CUSTOM ARTIFACT TYPES</div>`;
+  if(customTypes.length===0){
+    html += `<div style="font-size:12px;color:var(--text3);margin-bottom:10px;">No custom types added yet.</div>`;
+  } else {
+    customTypes.forEach((t,i)=>{
+      html += `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);">
+        <span style="flex:1;font-size:13px">${esc(t)}</span>
+        <span style="color:var(--text3);cursor:pointer;padding:0 6px;font-size:16px" onclick="deleteCustomType(${i})">×</span>
+      </div>`;
+    });
+  }
+  html += `<div style="display:flex;gap:8px;margin-top:10px;">
+    <input id="new-type" placeholder="Add custom type..." style="flex:1">
+    <button class="btn btn-secondary" onclick="addCustomType()">ADD</button>
+  </div></div>
+
+  <div class="card"><div class="card-title">DATA MANAGEMENT</div>
+    <button class="btn btn-gold btn-full" style="margin-bottom:8px" onclick="exportData()">⬇ EXPORT ALL DATA</button>
+    <button class="btn btn-danger btn-full btn-sm" onclick="confirmReset()">RESET ALL DATA</button>
+    <div style="font-size:11px;color:var(--text3);margin-top:8px;font-family:var(--mono);">Data stored locally on this device. Export daily for backup.</div>
+  </div>`;
+  m.innerHTML = html;
+}
+
+function saveSettings() {
+  state.project = document.getElementById('s-project').value.trim();
+  state.nextFS = parseInt(document.getElementById('s-nextfs').value)||state.nextFS;
+  document.getElementById('proj-display').textContent = state.project||'—';
+  save(); toast('Settings saved');
+}
+function addCustomType() {
+  const v = document.getElementById('new-type').value.trim();
+  if(!v){toast('Enter a type name');return;}
+  if(!state.customTypes.includes(v)) state.customTypes.push(v);
+  save(); renderSettings(document.getElementById('main')); toast('Type added');
+}
+function deleteCustomType(i) {
+  state.customTypes.splice(i,1);
+  save(); renderSettings(document.getElementById('main'));
+}
+function confirmReset(){
+  showModal(`<div class="modal-title">RESET ALL DATA?</div>
+    <p style="color:var(--red);font-size:13px;margin-bottom:16px;">This deletes all units, levels, finds, sketches, and photos from this device. This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">CANCEL</button>
+      <button class="btn btn-danger" style="flex:2" onclick="resetAll()">RESET EVERYTHING</button>
+    </div>`);
+}
+function resetAll(){
+  state = {project:'', customTypes:[], units:[], nextFS:1};
+  save(); closeModal(); document.getElementById('proj-display').textContent='—'; switchTab('units'); toast('Data reset');
+}
+
+// ══════════════════════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════════════════════
+function exportCSV() {
+  const rows = [['Unit','Level','Top_cmbs','Bottom_cmbs','NatStrat','Munsell','Texture','FS_Number','Type','Count','Kind','Notes']];
+  state.units.forEach(u=>{
+    u.levels.forEach(l=>{
+      if(l.artifacts.length===0){
+        rows.push([u.name,l.num,l.top,l.bottom,l.isNatStrat?'Y':'N',l.soilColor,l.soilTex,'','','','','']);
+      } else {
+        l.artifacts.forEach(a=>{
+          rows.push([u.name,l.num,l.top,l.bottom,l.isNatStrat?'Y':'N',l.soilColor,l.soilTex,`FS-${String(a.fsNum).padStart(3,'0')}`,a.type,a.isIndividual?1:a.count,a.isIndividual?'Individual':'Bulk',a.notes]);
+        });
+      }
+    });
+  });
+  const csv = rows.map(r=>r.map(c=>`"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${state.project||'fieldlog'}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast('CSV exported');
+}
+
+function exportData() {
+  // Export summary CSV + show instructions for sketch images
+  exportCSV();
+  // Also note sketch data
+  let sketchCount = 0;
+  state.units.forEach(u=>u.levels.forEach(l=>{if(l.sketch) sketchCount++;}));
+  if(sketchCount>0) toast(`CSV + ${sketchCount} sketch(es) — open Analysis to export`);
+}
+
+// ══════════════════════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════════════════════
+function showModal(html) {
+  let overlay = document.getElementById('modal-overlay');
+  if(!overlay){
+    overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.id = 'modal-overlay';
+    overlay.innerHTML = `<div class="modal" id="modal-inner"></div>`;
+    overlay.addEventListener('click', e=>{ if(e.target===overlay) closeModal(); });
+    document.body.appendChild(overlay);
+  }
+  document.getElementById('modal-inner').innerHTML = html;
+  overlay.style.display = 'flex';
+}
+function closeModal() {
+  const o = document.getElementById('modal-overlay');
+  if(o) o.style.display = 'none';
+}
+
+// ══════════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════════
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// ══════════════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════════════
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+load();
+document.getElementById('proj-display').textContent = state.project || '—';
+switchTab('units');
+// Expose render globally for inline onclick
+window.render = render;
+window.openLevel = openLevel;
+</script>
+</body>
+</html>
